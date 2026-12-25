@@ -1,0 +1,81 @@
+name: CI - Variant Calling Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  test-pipeline:
+    name: Run Nextflow test profile with Docker
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install Nextflow
+        run: |
+          curl -fsSL https://get.nextflow.io | bash
+          sudo mv nextflow /usr/local/bin/nextflow
+          nextflow -version
+
+      - name: Verify deterministic synthetic test dataset
+        run: |
+          python3 scripts/generate_test_data.py
+
+      - name: Run pipeline with test and docker profiles
+        run: |
+          nextflow run main.nf -profile test,docker
+
+      - name: Validate detected SNPs and MultiQC report
+        run: |
+          python3 - <<'EOF'
+          import gzip
+          from pathlib import Path
+
+          expected_path = Path("assets/test_data/expected_snps.txt")
+          vcf_path = Path("results/variants/sample1.filtered.vcf.gz")
+          multiqc_path = Path("results/multiqc/multiqc_report.html")
+
+          assert vcf_path.is_file(), f"Missing filtered VCF: {vcf_path}"
+          assert multiqc_path.is_file(), f"Missing MultiQC report: {multiqc_path}"
+
+          expected = set()
+          with expected_path.open() as fh:
+              next(fh)  # header
+              for line in fh:
+                  chrom, pos, ref, alt = line.strip().split("\t")
+                  expected.add((chrom, int(pos), ref, alt))
+
+          observed = set()
+          with gzip.open(vcf_path, "rt") as fh:
+              for line in fh:
+                  if line.startswith("#"):
+                      continue
+                  fields = line.strip().split("\t")
+                  observed.add((fields[0], int(fields[1]), fields[3], fields[4]))
+
+          missing = expected - observed
+          print(f"Expected SNPs : {len(expected)}")
+          print(f"Observed SNPs : {len(observed)}")
+          assert not missing, f"Missing expected SNPs: {sorted(missing)}"
+          print("SUCCESS: All expected SNPs were detected.")
+          EOF
+
+      - name: Upload pipeline outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            results/variants/
+            results/multiqc/multiqc_report.html

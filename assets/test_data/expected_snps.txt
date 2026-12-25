@@ -1,0 +1,6 @@
+CHROM	POS	REF	ALT
+chr1	5000	C	T
+chr1	15000	A	G
+chr1	25000	G	A
+chr1	35000	C	A
+chr1	45000	T	G
