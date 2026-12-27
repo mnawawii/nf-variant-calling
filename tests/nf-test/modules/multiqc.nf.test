@@ -1,0 +1,44 @@
+nextflow_process {
+    name "Test Process MULTIQC"
+    script "modules/local/multiqc/main.nf"
+    process "MULTIQC"
+
+    test("Should generate MultiQC report from a samtools flagstat fixture") {
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+            process {
+                """
+                def flagstat = file("${outputDir}/sample1.flagstat.txt")
+                flagstat.text = '''6666 + 0 in total (QC-passed reads + QC-failed reads)
+6666 + 0 primary
+0 + 0 secondary
+0 + 0 supplementary
+0 + 0 duplicates
+0 + 0 primary duplicates
+6666 + 0 mapped (100.00% : N/A)
+6666 + 0 primary mapped (100.00% : N/A)
+6666 + 0 paired in sequencing
+3333 + 0 read1
+3333 + 0 read2
+6666 + 0 properly paired (100.00% : N/A)
+6666 + 0 with itself and mate mapped
+0 + 0 singletons (0.00% : N/A)
+0 + 0 with mate mapped to a different chr
+0 + 0 with mate mapped to a different chr (mapQ>=5)
+'''
+                input[0] = flagstat
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.report.size() == 1
+            assert process.out.versions.size() == 1
+            assert path(process.out.report.get(0)).exists()
+            assert path(process.out.versions.get(0)).text.contains("multiqc:")
+        }
+    }
+}

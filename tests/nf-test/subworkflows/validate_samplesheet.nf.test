@@ -1,0 +1,47 @@
+nextflow_workflow {
+    name "Test Subworkflow VALIDATE_SAMPLESHEET"
+    script "subworkflows/local/validate_samplesheet/main.nf"
+    workflow "VALIDATE_SAMPLESHEET"
+
+    test("Should accept valid Samplesheet v1 CSV") {
+        when {
+            workflow {
+                """
+                input[0] = Channel.fromPath("${projectDir}/assets/test_data/samplesheet.csv", checkIfExists: true)
+                input[1] = false
+                input[2] = null
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.local_reads.size() == 1
+            assert workflow.out.metadata.size() == 1
+            assert workflow.out.metadata.get(0)[0] == "sample1"
+            assert workflow.out.metadata.get(0)[1].platform == "illumina"
+            assert workflow.out.metadata.get(0)[1].assay == "wgs"
+        }
+    }
+
+    test("Should reject samplesheet with non-pseudonymous sample_id containing spaces or DOB") {
+        when {
+            workflow {
+                """
+                def badSheet = file("${outputDir}/bad_samplesheet.csv")
+                badSheet.text = '''sample_id,fastq_1,fastq_2,platform,assay,batch_id,collection_date,pdst_file
+PT_19900115_01,assets/test_data/sample1_R1.fastq.gz,assets/test_data/sample1_R2.fastq.gz,illumina,wgs,BATCH01,,
+'''
+                input[0] = Channel.fromPath(badSheet)
+                input[1] = false
+                input[2] = null
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.stdout.join("\n").contains("date-of-birth") || workflow.stderr.join("\n").contains("date-of-birth")
+        }
+    }
+}

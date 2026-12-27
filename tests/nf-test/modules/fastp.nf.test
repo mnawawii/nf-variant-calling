@@ -1,0 +1,33 @@
+nextflow_process {
+    name "Test Process FASTP"
+    script "modules/local/fastp/main.nf"
+    process "FASTP"
+
+    test("Should trim synthetic paired-end reads and emit reads, json, html, and versions") {
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+            process {
+                """
+                input[0] = [
+                    'sample1',
+                    [
+                        file("${projectDir}/assets/test_data/sample1_R1.fastq.gz", checkIfExists: true),
+                        file("${projectDir}/assets/test_data/sample1_R2.fastq.gz", checkIfExists: true)
+                    ]
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.reads.size() == 1
+            assert process.out.json.size() == 1
+            assert process.out.html.size() == 1
+            assert process.out.versions.size() == 1
+            assert path(process.out.versions.get(0)).text.contains("fastp:")
+        }
+    }
+}

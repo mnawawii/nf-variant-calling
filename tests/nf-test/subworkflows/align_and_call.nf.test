@@ -1,0 +1,37 @@
+nextflow_workflow {
+    name "Test Subworkflow ALIGN_AND_CALL"
+    script "subworkflows/local/align_and_call/main.nf"
+    workflow "ALIGN_AND_CALL"
+
+    test("Should align synthetic reads and recover all 5 planted SNPs") {
+        when {
+            params {
+                outdir    = "${outputDir}"
+                min_qual  = 20
+                min_depth = 5
+            }
+            workflow {
+                """
+                input[0] = Channel.of([
+                    'sample1',
+                    [
+                        file("${projectDir}/assets/test_data/sample1_R1.fastq.gz", checkIfExists: true),
+                        file("${projectDir}/assets/test_data/sample1_R2.fastq.gz", checkIfExists: true)
+                    ]
+                ])
+                input[1] = Channel.value(file("${projectDir}/assets/test_data/ref.fa", checkIfExists: true))
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.bam.size() == 1
+            assert workflow.out.vcf.size() == 1
+            def vcfPath = path(workflow.out.vcf.get(0)[1])
+            assert vcfPath.exists()
+            def lines = new java.util.zip.GZIPInputStream(vcfPath.newInputStream()).readLines().findAll { !it.startsWith('#') }
+            assert lines.size() == 5
+        }
+    }
+}
