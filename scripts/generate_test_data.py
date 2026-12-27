@@ -145,8 +145,26 @@ def generate_paired_reads(
 def write_samplesheet(path: Path, sample_name: str, r1_rel: str, r2_rel: str) -> None:
     with path.open("w", encoding="utf-8", newline="") as fh:
         writer = csv.writer(fh, lineterminator="\n")
-        writer.writerow(["sample", "fastq_1", "fastq_2"])
-        writer.writerow([sample_name, r1_rel, r2_rel])
+        writer.writerow([
+            "sample_id",
+            "fastq_1",
+            "fastq_2",
+            "platform",
+            "assay",
+            "batch_id",
+            "collection_date",
+            "pdst_file",
+        ])
+        writer.writerow([
+            sample_name,
+            r1_rel,
+            r2_rel,
+            "illumina",
+            "wgs",
+            "SYNTHETIC-TEST-01",
+            "",
+            "",
+        ])
 
 
 def parse_args() -> argparse.Namespace:
