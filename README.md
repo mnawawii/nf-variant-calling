@@ -8,7 +8,7 @@ A modular, containerized **Nextflow (DSL2)** short-variant calling pipeline and 
 
 ## Role in the Connected TB Genomics Portfolio
 
-`nf-variant-calling` serves both as a standalone paired-end SNP/indel calling pipeline and as the **pinned shared module library** consumed by [`tb-drug-resistance-pipeline`](https://github.com/mnawawii/tb-drug-resistance-pipeline) (via git-tagged release + SHA-256 lockfile-verified vendoring).
+`nf-variant-calling` serves both as a standalone paired-end SNP/indel calling pipeline and as the **pinned shared module library** consumed by [`tb-drug-resistance-pipeline`](https://github.com/mnawawii/tb-drug-resistance-pipeline) (via git-tagged release + SHA-256 lockfile-verified vendoring). See the [Connected TB Genomics Portfolio Series Overview](https://github.com/mnawawii/portfolio/blob/main/docs/SERIES_OVERVIEW.md).
 
 ```mermaid
 flowchart TB
@@ -35,7 +35,7 @@ flowchart TB
 
 ## Shared Data Contracts
 
-This pipeline validates **Samplesheet v1** (`sample_id,fastq_1,fastq_2,platform,assay,batch_id,collection_date,pdst_file`) defined in [`tb-drug-resistance-pipeline/docs/contracts/`](https://github.com/mnawawii/tb-drug-resistance-pipeline/tree/phase-1-contracts/docs/contracts) (see [`docs/contracts.md`](docs/contracts.md)).
+This pipeline validates **Samplesheet v1** (`sample_id,fastq_1,fastq_2,platform,assay,batch_id,collection_date,pdst_file`) defined in [`tb-drug-resistance-pipeline/docs/contracts/`](https://github.com/mnawawii/tb-drug-resistance-pipeline/tree/main/docs/contracts) (see [`docs/contracts.md`](docs/contracts.md)).
 
 ## Containerized Toolchain (Digest-Pinned BioContainers)
 
@@ -122,6 +122,12 @@ results/
     └── multiqc_data/
 ```
 
-## License
+## Limitations
 
-Released under the [MIT License](LICENSE).
+- Designed for haploid/diploid short-read Illumina paired-end workflows; long-read Nanopore alignment and somatic/low-frequency calling are outside this standalone pipeline's scope (see `tb-drug-resistance-pipeline` for TB-specific heteroresistance screening).
+- CI verification uses a synthetic 50 kb reference with 5 planted homozygous SNPs (`SEED = 42`); real genomic studies require organism-specific QC cutoffs and validation.
+
+## Citation & License
+
+- **Citation:** See [`CITATION.cff`](CITATION.cff).
+- **License:** Released under the [MIT License](LICENSE).
