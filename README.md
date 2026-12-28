@@ -2,72 +2,81 @@
 
 [![CI - Variant Calling Pipeline](https://github.com/mnawawii/nf-variant-calling/actions/workflows/ci.yml/badge.svg)](https://github.com/mnawawii/nf-variant-calling/actions/workflows/ci.yml)
 
-A modular, containerized **Nextflow (DSL2)** bioinformatics pipeline for germline short-variant (SNP/indel) calling from Illumina paired-end FASTQ reads, packaged with pinned **BioContainers** Docker images, a deterministic synthetic validation suite, and automated GitHub Actions CI.
+> **Research Use Only:** This repository is a bioinformatics research and portfolio project built exclusively on synthetic or public sequencing data. It is **not** a validated clinical diagnostic tool and must **not** be used for patient diagnosis or treatment decisions.
 
-## Biological Objective
+A modular, containerized **Nextflow (DSL2)** short-variant calling pipeline and **reusable shared module library** (`v2.0.0`) with digest-pinned **BioContainers** images, Samplesheet v1 contract validation, `nf-test` unit/integration tests, and automated GitHub Actions CI.
 
-Identifying single-nucleotide polymorphisms (SNPs) and small indels from short-read whole-genome or targeted sequencing data requires a reproducible sequence of quality control, read preprocessing, reference alignment, and probabilistic variant calling:
+## Role in the Connected TB Genomics Portfolio
 
-1. **Raw Read Quality Control (`FastQC`)** — Evaluates base-call quality distributions, GC content, sequence duplication, and adapter contamination before filtering.
-2. **Adapter Trimming & Quality Filtering (`fastp`)** — Removes paired-end adapter sequences and low-quality bases (`Q < 20`, reads `< 50 bp`) to reduce alignment artifacts and false-positive variant calls.
-3. **Reference Indexing & Alignment (`BWA-MEM` + `Samtools`)** — Aligns cleaned paired-end reads to a reference FASTA with standardized `@RG` read-group metadata, producing coordinate-sorted, indexed BAM alignments and alignment statistics (`flagstat`, `stats`).
-4. **Variant Calling & Filtering (`BCFtools`)** — Computes genotype likelihoods (`bcftools mpileup`), calls consensus variants (`bcftools call -mv`), applies quality and depth filtering (`QUAL >= 20`, `INFO/DP >= 5`), indexes the resulting BGZF VCF, and computes variant metrics (`bcftools stats`).
-5. **QC Aggregation (`MultiQC`)** — Consolidates FastQC, fastp, Samtools, and BCFtools metrics into a single interactive HTML report.
-
-## Workflow Architecture
+`nf-variant-calling` serves both as a standalone paired-end SNP/indel calling pipeline and as the **pinned shared module library** consumed by [`tb-drug-resistance-pipeline`](https://github.com/mnawawii/tb-drug-resistance-pipeline) (via git-tagged release + SHA-256 lockfile-verified vendoring). See the [Connected TB Genomics Portfolio Series Overview](https://github.com/mnawawii/portfolio/blob/main/docs/SERIES_OVERVIEW.md).
 
 ```mermaid
-flowchart LR
-    SS["samplesheet.csv<br/>(sample, fastq_1, fastq_2)"] --> FASTQC["FASTQC<br/>(Raw read QC)"]
-    SS --> FASTP["FASTP<br/>(Adapter & quality trimming)"]
-    REF["Reference Genome<br/>(ref.fa)"] --> IDX["BWA_INDEX<br/>(bwa index + samtools faidx)"]
-    FASTP --> ALIGN["BWA_ALIGN<br/>(bwa mem | samtools sort & index)"]
-    IDX --> ALIGN
-    ALIGN --> CALL["BCFTOOLS_CALL<br/>(mpileup -> call -> filter)"]
-    IDX --> CALL
+flowchart TB
+    subgraph LIB["nf-variant-calling v2.0.0 (Shared DSL2 Modules & Subworkflows)"]
+        VS["VALIDATE_SAMPLESHEET<br/>(Samplesheet v1 + Pseudonymous IDs)"]
+        FQC["FASTQC<br/>(0.13.0)"]
+        FP["FASTP<br/>(1.4.0)"]
+        BWA["BWA_INDEX + BWA_ALIGN<br/>(0.7.19 / Samtools 1.22.1)"]
+        BCF["BCFTOOLS_CALL<br/>(1.25)"]
+        MQC["MULTIQC<br/>(1.35)"]
+    end
 
-    FASTQC --> MQC["MULTIQC<br/>(Aggregated QC report)"]
-    FASTP --> MQC
-    ALIGN --> MQC
-    CALL --> MQC
+    VS --> FQC
+    VS --> FP
+    FP --> BWA
+    BWA --> BCF
+    FQC --> MQC
+    FP --> MQC
+    BWA --> MQC
+    BCF --> MQC
 
-    CALL --> VCF["results/variants/<br/>*.filtered.vcf.gz (.tbi)"]
-    MQC --> RPT["results/multiqc/<br/>multiqc_report.html"]
+    LIB -. "Pinned git tag + SHA-256 lockfile" .-> TB["tb-drug-resistance-pipeline<br/>(Reuses VALIDATE_SAMPLESHEET, PREPROCESS_QC, MULTIQC,<br/>BWA_ALIGN, BCFTOOLS_CALL)"]
 ```
 
-## Containerized Toolchain (BioContainers)
+## Shared Data Contracts
 
-Every process uses a version-pinned official BioContainers image from `quay.io/biocontainers`:
+This pipeline validates **Samplesheet v1** (`sample_id,fastq_1,fastq_2,platform,assay,batch_id,collection_date,pdst_file`) defined in [`tb-drug-resistance-pipeline/docs/contracts/`](https://github.com/mnawawii/tb-drug-resistance-pipeline/tree/main/docs/contracts) (see [`docs/contracts.md`](docs/contracts.md)).
 
-| Process | Tools | Pinned Image |
+## Containerized Toolchain (Digest-Pinned BioContainers)
+
+| Process | Tools | Pinned Image & Digest |
 | :--- | :--- | :--- |
-| `FASTQC` | FastQC 0.13.0 | `quay.io/biocontainers/fastqc:0.13.0--hdfd78af_0` |
-| `FASTP` | fastp 1.4.0 | `quay.io/biocontainers/fastp:1.4.0--h43da1c4_0` |
-| `BWA_INDEX` / `BWA_ALIGN` | BWA 0.7.19 + Samtools 1.22.1 | `quay.io/biocontainers/mulled-v2-fe8faa35dbf6dc65a0f7f5d4ea12e31a79f73e40:f45ad9036aa41bb10f875a330fa877d8869018a1-0` |
-| `BCFTOOLS_CALL` | BCFtools 1.25 | `quay.io/biocontainers/bcftools:1.25` |
-| `MULTIQC` | MultiQC 1.35 | `quay.io/biocontainers/multiqc:1.35--pyhdfd78af_2` |
+| `FASTQC` | FastQC `0.13.0` | `quay.io/biocontainers/fastqc:0.13.0--hdfd78af_0@sha256:edb831dc...` |
+| `FASTP` | fastp `1.4.0` | `quay.io/biocontainers/fastp:1.4.0--h43da1c4_0@sha256:7dcc9e12...` |
+| `BWA_INDEX` / `BWA_ALIGN` | BWA `0.7.19` + Samtools `1.22.1` | `quay.io/biocontainers/mulled-v2-fe8faa...:f45ad903...@sha256:be6c03d4...` |
+| `BCFTOOLS_CALL` | BCFtools `1.25` | `quay.io/biocontainers/bcftools:1.25@sha256:029a49c9...` (multi-arch `amd64`/`arm64`) |
+| `MULTIQC` | MultiQC `1.35` | `quay.io/biocontainers/multiqc:1.35--pyhdfd78af_2@sha256:ceace1ca...` |
 
 ## Quickstart
 
 ### Prerequisites
-- **Nextflow** `>= 22.10.0` (requires Java 17+)
-- **Docker** (running daemon with permission to pull from `quay.io`)
+- **Nextflow** `>= 22.10.0` (CI pinned to `26.10.9`, Java 21)
+- **Docker** or **Singularity**
+- **nf-test** `0.9.5` (for module/workflow tests)
+
+### View Help & Parameter Schema
+
+```bash
+nextflow run main.nf --help
+```
+
+All parameters are documented in [`nextflow_schema.json`](nextflow_schema.json).
 
 ### Run on the Built-in Synthetic Test Dataset
 
 ```bash
-git clone https://github.com/mnawawii/nf-variant-calling.git
-cd nf-variant-calling
 nextflow run main.nf -profile test,docker
+# Or with Singularity:
+nextflow run main.nf -profile test,singularity
 ```
 
-### Run on Custom Data
+### Run on Custom Data (Samplesheet v1)
 
-Prepare a CSV samplesheet with the header `sample,fastq_1,fastq_2`:
+Prepare a Samplesheet v1 CSV (`sample_id` must be pseudonymous — no spaces, emails, or `YYYYMMDD` dates):
 
 ```csv
-sample,fastq_1,fastq_2
-patient_01,/path/to/patient_01_R1.fastq.gz,/path/to/patient_01_R2.fastq.gz
+sample_id,fastq_1,fastq_2,platform,assay,batch_id,collection_date,pdst_file
+SYN-001,/path/to/SYN-001_R1.fastq.gz,/path/to/SYN-001_R2.fastq.gz,illumina,wgs,BATCH-01,2026-03-15,
 ```
 
 Execute the pipeline:
@@ -82,46 +91,43 @@ nextflow run main.nf \
     --min_depth 5
 ```
 
+*(Legacy 3-column `sample,fastq_1,fastq_2` sheets remain supported with `--allow_legacy_samplesheet true` and emit a deprecation warning.)*
+
+## Testing
+
+```bash
+# Run nf-test module, subworkflow, and end-to-end pipeline tests
+nf-test test --profile docker
+
+# Regenerate deterministic synthetic test dataset (SEED = 42, 5 planted SNPs)
+python3 scripts/generate_test_data.py
+```
+
 ## Output Structure
 
 ```text
 results/
 ├── qc/
 │   ├── fastqc/
-│   │   ├── <sample>_R1_fastqc.html
-│   │   ├── <sample>_R1_fastqc.zip
-│   │   ├── <sample>_R2_fastqc.html
-│   │   └── <sample>_R2_fastqc.zip
 │   └── fastp/
-│       ├── <sample>.fastp.html
-│       └── <sample>.fastp.json
 ├── aligned/
-│   ├── <sample>.sorted.bam
-│   ├── <sample>.sorted.bam.bai
-│   ├── <sample>.flagstat.txt
-│   └── <sample>.stats.txt
+│   ├── <sample_id>.sorted.bam (.bai)
+│   ├── <sample_id>.flagstat.txt
+│   └── <sample_id>.stats.txt
 ├── variants/
-│   ├── <sample>.filtered.vcf.gz
-│   ├── <sample>.filtered.vcf.gz.tbi
-│   └── <sample>.bcftools_stats.txt
+│   ├── <sample_id>.filtered.vcf.gz (.tbi)
+│   └── <sample_id>.bcftools_stats.txt
 └── multiqc/
     ├── multiqc_report.html
     └── multiqc_data/
 ```
 
-## Synthetic Validation
+## Limitations
 
-To guarantee deterministic, self-contained end-to-end testing (both locally and in GitHub Actions CI), [`scripts/generate_test_data.py`](scripts/generate_test_data.py) uses only the Python standard library with a fixed seed (`SEED = 42`) to synthesize:
+- Designed for haploid/diploid short-read Illumina paired-end workflows; long-read Nanopore alignment and somatic/low-frequency calling are outside this standalone pipeline's scope (see `tb-drug-resistance-pipeline` for TB-specific heteroresistance screening).
+- CI verification uses a synthetic 50 kb reference with 5 planted homozygous SNPs (`SEED = 42`); real genomic studies require organism-specific QC cutoffs and validation.
 
-- **`assets/test_data/ref.fa`** — A 50,000 bp random reference contig (`chr1`).
-- **`assets/test_data/expected_snps.txt`** — Ground-truth table of 5 planted homozygous SNPs at coordinates `chr1:5000`, `chr1:15000`, `chr1:25000`, `chr1:35000`, and `chr1:45000`.
-- **`assets/test_data/sample1_R1.fastq.gz` & `sample1_R2.fastq.gz`** — 3,333 paired-end 150 bp read pairs (~20x mean depth, mean insert size 350 bp, realistic Phred+33 quality profiles and 0.1% substitution error rate) sampled from the mutated genome.
-- **`assets/test_data/samplesheet.csv`** — Ready-to-run samplesheet pointing to the synthetic FASTQ files.
+## Citation & License
 
-Regenerate the test dataset at any time with:
-
-```bash
-python3 scripts/generate_test_data.py
-```
-
-In CI (`.github/workflows/ci.yml`), every push runs `nextflow run main.nf -profile test,docker` and verifies that all 5 ground-truth SNPs in `expected_snps.txt` are recovered in `results/variants/sample1.filtered.vcf.gz` and that `results/multiqc/multiqc_report.html` is generated.
+- **Citation:** See [`CITATION.cff`](CITATION.cff).
+- **License:** Released under the [MIT License](LICENSE).

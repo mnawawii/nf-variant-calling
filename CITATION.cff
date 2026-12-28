@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+title: "nf-variant-calling: Modular Nextflow DSL2 Paired-End Variant Calling Pipeline and Shared Module Library"
+message: "If you reuse this pipeline or its shared DSL2 modules, please cite it using the metadata below."
+type: software
+authors:
+  - given-names: "Muhamad"
+    family-names: "Nawawi"
+    affiliation: "Research Center for Care and Control of Infectious Disease (RC3ID), Universitas Padjadjaran"
+repository-code: "https://github.com/mnawawii/nf-variant-calling"
+license: "MIT"
+version: "2.1.0"
+date-released: "2026-12-28"
+keywords:
+  - "Nextflow"
+  - "DSL2"
+  - "variant calling"
+  - "BioContainers"
+  - "nf-test"
+abstract: >-
+  Modular, digest-pinned Nextflow DSL2 paired-end short-read variant calling pipeline
+  and reusable shared module library (Samplesheet v1 validation, FastQC, fastp,
+  BWA-MEM/Samtools, BCFtools, MultiQC) verified with nf-test and synthetic CI functional
+  tests. Research use only; not a validated clinical diagnostic tool.

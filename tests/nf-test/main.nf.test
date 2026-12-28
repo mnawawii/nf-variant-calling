@@ -1,0 +1,42 @@
+nextflow_pipeline {
+    name "Test nf-variant-calling end-to-end pipeline"
+    script "main.nf"
+
+    test("Should run -profile test,docker cleanly and recover 5/5 planted SNPs and MultiQC report") {
+        when {
+            params {
+                input     = "${projectDir}/assets/test_data/samplesheet.csv"
+                reference = "${projectDir}/assets/test_data/ref.fa"
+                outdir    = "${outputDir}"
+                min_qual  = 20
+                min_depth = 5
+            }
+        }
+
+        then {
+            assert workflow.success
+            def vcfFile = path("${outputDir}/variants/sample1.filtered.vcf.gz")
+            def mqcFile = path("${outputDir}/multiqc/multiqc_report.html")
+            assert vcfFile.exists()
+            assert mqcFile.exists()
+
+            def expected = path("${projectDir}/assets/test_data/expected_snps.txt")
+                .readLines()
+                .drop(1)
+                .collect { it.trim().split('\t')[0..3].join(':') }
+                .toSet()
+
+            def observed = new java.util.zip.GZIPInputStream(vcfFile.newInputStream())
+                .readLines()
+                .findAll { !it.startsWith('#') }
+                .collect {
+                    def f = it.trim().split('\t')
+                    [f[0], f[1], f[3], f[4]].join(':')
+                }
+                .toSet()
+
+            assert observed.containsAll(expected)
+            assert observed.size() == 5
+        }
+    }
+}
