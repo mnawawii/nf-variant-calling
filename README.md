@@ -137,6 +137,15 @@ results/
 - Designed for haploid/diploid short-read Illumina paired-end workflows; long-read Nanopore alignment and somatic/low-frequency calling are outside this standalone pipeline's scope (see `tb-drug-resistance-pipeline` for TB-specific heteroresistance screening).
 - CI verification uses a synthetic 50 kb reference with 5 planted homozygous SNPs (`SEED = 42`); real genomic studies require organism-specific QC cutoffs and validation.
 
+## Desktop Application — VariantFlow (Beta · Under Active Development)
+
+A cross-platform **Electron + React + TypeScript** desktop workbench (`desktop-app/`, English default with Bahasa Indonesia toggle) is included so laboratory staff and students can run `nf-variant-calling` without the command line:
+
+- Auto-pairs local `_R1/_R2` FASTQ folders and detects reference `.fa/.fasta` files
+- GUI controls for `--ploidy` (`1` / `2`), `--mark_duplicates`, `--min_qual`, `--min_depth`, optional `--regions_bed`, and optional `--gff` (`bcftools csq`)
+- Persistent run history with **Hold-to-Confirm** delete, instant **Clean Cache (`work/`)**, interactive Variant Explorer, 1-click **Export CSV (Excel)**, **Merged VCF**, **MultiQC HTML**, and monochrome *booktabs* **A4 PDF** reports
+- Bundled 50 kb synthetic sample dataset in the User Guide so users can test offline immediately
+
 ## Citation & License
 
 - **Citation:** See [`CITATION.cff`](CITATION.cff).
