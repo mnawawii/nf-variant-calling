@@ -19,10 +19,19 @@ workflow ALIGN_AND_CALL {
     )
     ch_versions = ch_versions.mix(BWA_ALIGN.out.versions.first())
 
+    ch_regions_bed = (params.containsKey('regions_bed') && params.regions_bed)
+        ? Channel.value(file(params.regions_bed, checkIfExists: true))
+        : Channel.value([])
+    ch_gff = (params.containsKey('gff') && params.gff)
+        ? Channel.value(file(params.gff, checkIfExists: true))
+        : Channel.value([])
+
     BCFTOOLS_CALL(
         BWA_ALIGN.out.bam,
         BWA_INDEX.out.fasta,
-        BWA_INDEX.out.fai
+        BWA_INDEX.out.fai,
+        ch_regions_bed,
+        ch_gff
     )
     ch_versions = ch_versions.mix(BCFTOOLS_CALL.out.versions.first())
 
@@ -31,6 +40,7 @@ workflow ALIGN_AND_CALL {
     flagstat       = BWA_ALIGN.out.flagstat
     samtools_stats = BWA_ALIGN.out.stats
     vcf            = BCFTOOLS_CALL.out.vcf
+    variants_tsv   = BCFTOOLS_CALL.out.tsv
     bcftools_stats = BCFTOOLS_CALL.out.stats
     versions       = ch_versions
 }

@@ -43,6 +43,17 @@
       "title": "Variant calling options",
       "type": "object",
       "properties": {
+        "mark_duplicates": {
+          "type": "boolean",
+          "default": true,
+          "description": "Mark PCR duplicates with samtools fixmate + markdup (disable for amplicon sequencing)."
+        },
+        "ploidy": {
+          "type": "integer",
+          "enum": [1, 2],
+          "default": 2,
+          "description": "Calling ploidy passed to bcftools call (1 for haploid/bacteria, 2 for diploid)."
+        },
         "min_qual": {
           "type": "integer",
           "minimum": 0,
@@ -54,6 +65,18 @@
           "minimum": 1,
           "default": 5,
           "description": "Minimum BCFtools INFO/DP read depth to retain a variant."
+        },
+        "regions_bed": {
+          "type": ["string", "null"],
+          "format": "file-path",
+          "default": null,
+          "description": "Optional BED file restricting variant calling to target regions (WES / tNGS / amplicon)."
+        },
+        "gff": {
+          "type": ["string", "null"],
+          "format": "file-path",
+          "default": null,
+          "description": "Optional GFF3 annotation file for functional consequence prediction via bcftools csq."
         }
       }
     },

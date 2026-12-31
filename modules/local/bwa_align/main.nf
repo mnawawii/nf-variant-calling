@@ -48,15 +48,27 @@ process BWA_ALIGN {
     path "versions.yml",                                                                        emit: versions
 
     script:
+    def markDup = params.containsKey('mark_duplicates') ? params.mark_duplicates : true
     """
     set -euo pipefail
 
-    bwa mem \\
-        -t ${task.cpus} \\
-        -R "@RG\\tID:${sample_id}\\tSM:${sample_id}\\tPL:ILLUMINA\\tLB:${sample_id}" \\
-        ${reference} \\
-        ${reads[0]} ${reads[1]} \\
-        | samtools sort -@ ${task.cpus} -o ${sample_id}.sorted.bam -
+    if [ "${markDup}" = "true" ]; then
+        bwa mem \\
+            -t ${task.cpus} \\
+            -R "@RG\\tID:${sample_id}\\tSM:${sample_id}\\tPL:ILLUMINA\\tLB:${sample_id}" \\
+            ${reference} \\
+            ${reads[0]} ${reads[1]} \\
+            | samtools fixmate -@ ${task.cpus} -m -u - - \\
+            | samtools sort -@ ${task.cpus} -u - \\
+            | samtools markdup -@ ${task.cpus} -s - ${sample_id}.sorted.bam
+    else
+        bwa mem \\
+            -t ${task.cpus} \\
+            -R "@RG\\tID:${sample_id}\\tSM:${sample_id}\\tPL:ILLUMINA\\tLB:${sample_id}" \\
+            ${reference} \\
+            ${reads[0]} ${reads[1]} \\
+            | samtools sort -@ ${task.cpus} -o ${sample_id}.sorted.bam -
+    fi
 
     samtools index -@ ${task.cpus} ${sample_id}.sorted.bam
     samtools flagstat -@ ${task.cpus} ${sample_id}.sorted.bam > ${sample_id}.flagstat.txt

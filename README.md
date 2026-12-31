@@ -4,7 +4,7 @@
 
 > **Research Use Only:** This repository is a bioinformatics research and portfolio project built exclusively on synthetic or public sequencing data. It is **not** a validated clinical diagnostic tool and must **not** be used for patient diagnosis or treatment decisions.
 
-A modular, containerized **Nextflow (DSL2)** short-variant calling pipeline and **reusable shared module library** (`v2.0.0`) with digest-pinned **BioContainers** images, Samplesheet v1 contract validation, `nf-test` unit/integration tests, and automated GitHub Actions CI.
+A modular, containerized **Nextflow (DSL2)** short-variant calling pipeline and **reusable shared module library** (`v2.1.0`) with digest-pinned **BioContainers** images, PCR duplicate marking (`samtools markdup`), normalized VCF calling (`bcftools norm`, configurable `--ploidy`, optional `--regions_bed` and `--gff` consequence annotation), cohort VCF merging + TSV summaries, Samplesheet v1 contract validation, `nf-test` unit/integration tests, and automated GitHub Actions CI.
 
 ## Role in the Connected TB Genomics Portfolio
 
@@ -87,11 +87,13 @@ nextflow run main.nf \
     --input samplesheet.csv \
     --reference /path/to/reference.fa \
     --outdir results \
+    --mark_duplicates true \
+    --ploidy 2 \
     --min_qual 20 \
     --min_depth 5
 ```
 
-*(Legacy 3-column `sample,fastq_1,fastq_2` sheets remain supported with `--allow_legacy_samplesheet true` and emit a deprecation warning.)*
+*(Also supports `-profile podman`, `-profile singularity`, `--regions_bed targets.bed` for targeted/amplicon panels, and `--gff annotation.gff3` for functional consequence prediction via `bcftools csq`. Legacy 3-column `sample,fastq_1,fastq_2` sheets remain supported with `--allow_legacy_samplesheet true`.)*
 
 ## Testing
 
@@ -116,7 +118,15 @@ results/
 │   └── <sample_id>.stats.txt
 ├── variants/
 │   ├── <sample_id>.filtered.vcf.gz (.tbi)
-│   └── <sample_id>.bcftools_stats.txt
+│   ├── <sample_id>.variants.tsv
+│   ├── <sample_id>.bcftools_stats.txt
+│   ├── cohort.merged.vcf.gz (.tbi)
+│   └── cohort.variants_summary.tsv
+├── pipeline_info/
+│   ├── software_versions.yml
+│   ├── execution_report.html
+│   ├── execution_timeline.html
+│   └── execution_trace.txt
 └── multiqc/
     ├── multiqc_report.html
     └── multiqc_data/
