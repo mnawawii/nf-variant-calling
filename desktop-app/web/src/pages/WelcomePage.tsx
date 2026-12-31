@@ -2,6 +2,7 @@ import React from "react";
 import type { EnvStatus, PageId } from "../types";
 import { useI18n, LangSwitch } from "../i18n";
 import { Icon, StatusDot } from "../components/Icons";
+import { BrandLogo } from "../components/BrandLogo";
 
 interface Props {
   env: EnvStatus | null;
@@ -17,9 +18,7 @@ export const WelcomePage: React.FC<Props> = ({ env, onNavigate, onRefreshEnv }) 
       <div style={{ flex: "0 0 56%", padding: "56px 72px 44px", display: "flex", flexDirection: "column", justifyContent: "space-between", borderRight: "1px solid var(--line)" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span className="mono" style={{ width: 28, height: 28, borderRadius: 6, background: "var(--ink)", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700 }}>
-              VF
-            </span>
+            <BrandLogo size={30} />
             <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em" }}>VariantFlow</span>
             <span className="mono" style={{ fontSize: 12, color: "var(--subtle)" }}>v1.0 · nf-variant-calling v2.1</span>
           </div>

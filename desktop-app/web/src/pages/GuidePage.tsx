@@ -3,6 +3,7 @@ import type { EnvStatus, PageId } from "../types";
 import { api } from "../api";
 import { useI18n, LangSwitch } from "../i18n";
 import { Icon, StatusDot } from "../components/Icons";
+import { BrandLogo } from "../components/BrandLogo";
 import { useToast } from "../components/Toast";
 
 interface Props {
@@ -69,7 +70,7 @@ export const GuidePage: React.FC<Props> = ({
       <aside className="wb-rail" style={{ width: 256 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 9, padding: "2px 8px" }}>
-            <span className="mono" style={{ width: 24, height: 24, borderRadius: 5, background: "var(--ink)", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700 }}>VF</span>
+            <BrandLogo size={24} />
             <span style={{ fontSize: 14, fontWeight: 700 }}>{t("VariantFlow Guide", "Panduan VariantFlow")}</span>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>

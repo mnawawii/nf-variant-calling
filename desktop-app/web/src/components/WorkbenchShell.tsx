@@ -2,6 +2,7 @@ import React from "react";
 import type { EnvStatus, PageId } from "../types";
 import { useI18n, LangSwitch } from "../i18n";
 import { Icon, StatusDot, type IconName } from "./Icons";
+import { BrandLogo } from "./BrandLogo";
 
 interface Props {
   active: PageId;
@@ -31,15 +32,7 @@ export const WorkbenchShell: React.FC<Props> = ({ active, onNavigate, env, topLe
             onClick={() => onNavigate("welcome")}
             style={{ display: "flex", alignItems: "center", gap: 9, padding: "4px 8px", border: "none", background: "transparent", cursor: "pointer", textAlign: "left" }}
           >
-            <span
-              className="mono"
-              style={{
-                width: 24, height: 24, borderRadius: 5, background: "var(--ink)", color: "#fff",
-                display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700,
-              }}
-            >
-              VF
-            </span>
+            <BrandLogo size={26} />
             <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em", color: "var(--ink)" }}>VariantFlow</span>
           </button>
 
