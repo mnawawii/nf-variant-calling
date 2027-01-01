@@ -67,7 +67,10 @@ export const NewRunPage: React.FC<Props> = ({ env, initialFolder, onNavigate, on
     if (chosen) setter(chosen);
   };
 
-  const canRunLocal = samples.length > 0 && referencePath.trim().length > 0;
+  const hasSamples = samples.length > 0;
+  const hasReference = referencePath.trim().length > 0;
+  const canRunLocal = hasSamples && hasReference;
+  const missingRefOnly = hasSamples && !hasReference;
 
   return (
     <WorkbenchShell
@@ -95,11 +98,39 @@ export const NewRunPage: React.FC<Props> = ({ env, initialFolder, onNavigate, on
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: "var(--body)" }}>{t("Reference Genome FASTA (.fa / .fasta) *", "Genom Referensi FASTA (.fa / .fasta) *")}</span>
+            <span style={{ fontSize: 12, fontWeight: 600, color: missingRefOnly ? "var(--warn)" : "var(--body)" }}>{t("Reference Genome FASTA (.fa / .fasta) *", "Genom Referensi FASTA (.fa / .fasta) *")}</span>
             <div style={{ display: "flex", gap: 8 }}>
-              <input value={referencePath} onChange={(e) => setReferencePath(e.target.value)} placeholder="/path/to/reference.fa" className="mono" style={{ flex: 1, padding: "8px 12px", borderRadius: 6, border: "1px solid var(--line-strong)", fontSize: 12.5, background: "#fff" }} />
-              {isDesktop && <button className="btn btn-outline btn-sm" onClick={() => pickFile("Select Reference FASTA", ["fa", "fasta", "fna"], setReferencePath)}>{t("Browse…", "Pilih…")}</button>}
+              <input
+                value={referencePath}
+                onChange={(e) => setReferencePath(e.target.value)}
+                placeholder="/path/to/reference.fa"
+                className="mono"
+                style={{
+                  flex: 1,
+                  padding: "8px 12px",
+                  borderRadius: 6,
+                  border: missingRefOnly ? "1.5px solid var(--warn)" : "1px solid var(--line-strong)",
+                  fontSize: 12.5,
+                  background: missingRefOnly ? "#FFFBEB" : "#fff",
+                }}
+              />
+              {isDesktop && (
+                <button
+                  className={missingRefOnly ? "btn btn-primary btn-sm" : "btn btn-outline btn-sm"}
+                  onClick={() => pickFile("Select Reference FASTA", ["fa", "fasta", "fna"], setReferencePath)}
+                >
+                  {t("Browse…", "Pilih…")}
+                </button>
+              )}
             </div>
+            {missingRefOnly && (
+              <span style={{ fontSize: 12, color: "var(--warn)", fontWeight: 500 }}>
+                {t(
+                  `Required to run your ${samples.length} detected samples. Click "Browse…" to select a reference FASTA file.`,
+                  `Wajib diisi untuk menjalankan ${samples.length} sampel terdeteksi. Klik "Pilih…" untuk memilih file referensi FASTA.`
+                )}
+              </span>
+            )}
           </div>
 
           {samples.length > 0 ? (
@@ -184,21 +215,49 @@ export const NewRunPage: React.FC<Props> = ({ env, initialFolder, onNavigate, on
           </div>
 
           <div style={{ borderTop: "1px solid var(--line)", paddingTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+            {!canRunLocal && (
+              <div style={{ fontSize: 12, color: missingRefOnly ? "var(--warn)" : "var(--muted)", background: missingRefOnly ? "#FFFBEB" : "var(--bg-hover)", border: `1px solid ${missingRefOnly ? "#FDE68A" : "var(--line)"}`, borderRadius: 6, padding: "8px 10px", lineHeight: 1.45 }}>
+                {missingRefOnly
+                  ? t("Reference Genome FASTA (.fa / .fasta) is required before running your samples.", "Genom Referensi FASTA (.fa / .fasta) wajib dipilih sebelum menjalankan sampel Anda.")
+                  : !hasSamples && hasReference
+                    ? t("Select a folder containing paired FASTQ files (_R1/_R2) to start.", "Pilih folder berisi file FASTQ berpasangan (_R1/_R2) untuk memulai.")
+                    : t("Select a FASTQ folder and a Reference Genome FASTA to start.", "Pilih folder FASTQ dan Genom Referensi FASTA untuk memulai.")}
+              </div>
+            )}
             <button
               className="btn btn-primary"
-              style={{ width: "100%", padding: "11px 16px" }}
-              onClick={() =>
-                onLaunchRun(
-                  canRunLocal
-                    ? { batchId, mode: "local", engine: env?.container.engine || "docker", samples, reference: referencePath.trim(), ploidy, markDuplicates, minQual, minDepth, regionsBed: regionsBed.trim(), gff: gffPath.trim() }
-                    : { batchId, mode: "smoke_test", engine: env?.container.engine || "docker" }
-                )
-              }
+              disabled={!canRunLocal}
+              style={{ width: "100%", padding: "11px 16px", opacity: canRunLocal ? 1 : 0.48, cursor: canRunLocal ? "pointer" : "not-allowed" }}
+              onClick={() => {
+                if (!canRunLocal) return;
+                onLaunchRun({
+                  batchId,
+                  mode: "local",
+                  engine: env?.container.engine || "docker",
+                  samples,
+                  reference: referencePath.trim(),
+                  ploidy,
+                  markDuplicates,
+                  minQual,
+                  minDepth,
+                  regionsBed: regionsBed.trim(),
+                  gff: gffPath.trim(),
+                });
+              }}
             >
-              {canRunLocal
+              {hasSamples
                 ? t(`Run Variant Calling (${samples.length} Samples)`, `Jalankan Variant Calling (${samples.length} Sampel)`)
-                : t("Run Built-in 50 kb Smoke Test (1 Sample)", "Jalankan Uji Coba Bawaan 50 kb (1 Sampel)")}
+                : t("Run Variant Calling", "Jalankan Variant Calling")}
             </button>
+            {!hasSamples && (
+              <button
+                className="btn btn-outline btn-sm"
+                style={{ width: "100%" }}
+                onClick={() => onLaunchRun({ batchId, mode: "smoke_test", engine: env?.container.engine || "docker" })}
+              >
+                {t("Or Run Built-in 50 kb Smoke Test (Demo)", "Atau Jalankan Uji Coba Bawaan 50 kb (Demo)")}
+              </button>
+            )}
           </div>
         </aside>
       </div>
